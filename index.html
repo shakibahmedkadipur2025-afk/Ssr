@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আমার দোকান — অনলাইন শপ ও অ্যাডমিন প্যানেল</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --daraz-orange: #f85606;
+      --daraz-orange-dark: #d64700;
+      --daraz-soft: #fff2eb;
+    }
+
+    body {
+      font-family: 'Hind Siliguri', 'Inter', sans-serif;
+      background-color: #f4f5f7;
+      color: #1f2937;
+      overflow-x: hidden;
+    }
+
+    .daraz-gradient {
+      background: linear-gradient(135deg, #f85606 0%, #ff7700 55%, #ff9933 100%);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes modalPop {
+      0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-pop {
+      animation: modalPop 0.2s ease-out forwards;
+    }
+
+    @keyframes bellPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .alarm-pulse {
+      animation: bellPulse 1s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Stack -->
+  <div id="toastStack" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Live Incoming Order Alarm Banner -->
+  <div id="liveOrderAlertBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[115] w-[94%] max-w-2xl bg-gray-900 text-white border-2 border-amber-400 rounded-2xl shadow-2xl p-3.5 sm:p-4 animate-pop">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-amber-400 text-gray-900 flex items-center justify-center text-2xl shrink-0 alarm-pulse">
+          🔔
+        </div>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-amber-300">নতুন কাস্টমার অর্ডার এসেছে!</div>
+          <div id="liveOrderAlertText" class="text-sm font-bold text-white mt-0.5">নতুন অর্ডার প্লেস করা হয়েছে</div>
+          <div id="liveOrderAutoplayNote" class="hidden text-[11px] text-amber-200 mt-0.5">
+            সাউন্ড প্লে করতে নিচের "সাউন্ড চালু করুন" বাটনে চাপ দিন।
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          id="bannerEnableSoundBtn"
+          type="button"
+          class="hidden bg-amber-400 hover:bg-amber-300 text-gray-900 font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer transition"
+        >
+          🔊 সাউন্ড চালু করুন
+        </button>
+        <button
+          id="bannerStopAlarmBtn"
+          type="button"
+          class="bg-red-600 hover:bg-red-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer transition"
+        >
+          ⏹️ অ্যালার্ম বন্ধ করুন
+        </button>
+        <button
+          id="bannerOpenOrdersBtn"
+          type="button"
+          class="bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer transition"
+        >
+          অর্ডার দেখুন
+        </button>
+        <button
+          id="bannerDismissBtn"
+          type="button"
+          class="text-gray-300 hover:text-white px-2 py-1 text-xs font-bold cursor-pointer"
+          title="বন্ধ করুন"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Utility Bar -->
+  <div class="bg-[#eaeaea] text-[#374151] text-xs border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-4">
+        <span class="font-bold text-[#f85606]">⚡ ফ্ল্যাশ সেল • ডেলিভারি চার্জ ফ্ল্যাট ৳১৫০</span>
+        <span class="hidden sm:inline text-gray-400">|</span>
+        <span class="hidden md:inline text-gray-600">ক্যাশ অন ডেলিভারি, বিকাশ ও নগদ সুবিধা</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="openMyOrdersBtn"
+          type="button"
+          class="bg-white hover:bg-orange-50 text-gray-800 hover:text-[#f85606] border border-gray-300 font-semibold px-3 py-1 rounded-full transition cursor-pointer flex items-center gap-1.5"
+        >
+          <span>📦 আমার অর্ডারসমূহ</span>
+          <span id="myOrdersBadge" class="bg-[#f85606] text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+
+        <button
+          id="headerAlarmStatusBtn"
+          type="button"
+          title="অর্ডার অ্যালার্ম সেটিংস ও কন্ট্রোল"
+          class="bg-white hover:bg-amber-50 text-gray-800 border border-gray-300 font-semibold px-3 py-1 rounded-full transition cursor-pointer flex items-center gap-1"
+        >
+          <span id="headerAlarmIcon">🔔</span>
+          <span id="headerAlarmLabel">অ্যালার্ম চালু</span>
+        </button>
+
+        <button
+          id="headerStopAlarmBtn"
+          type="button"
+          class="hidden bg-red-600 hover:bg-red-700 text-white font-bold px-2.5 py-1 rounded-full transition cursor-pointer alarm-pulse"
+        >
+          ⏹️ অ্যালার্ম থামান
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 daraz-gradient text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+      <!-- Brand Name & Logo -->
+      <button
+        id="brandLogoBtn"
+        type="button"
+        class="flex items-center gap-2.5 text-left shrink-0 cursor-pointer group"
+      >
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white text-[#f85606] flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="text-lg sm:text-xl font-bold leading-none tracking-tight">আমার দোকান</div>
+          <p class="text-[11px] text-orange-100 mt-0.5 hidden sm:block">বিশ্বস্ত অনলাইন মার্কেটপ্লেস</p>
+        </div>
+      </button>
+
+      <!-- Search Bar -->
+      <div id="navSearchContainer" class="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 max-w-2xl">
+        <div class="relative flex items-center bg-white rounded-xl overflow-hidden shadow-inner">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="প্রোডাক্ট খুঁজুন (যেমন: হেডফোন, পাঞ্জাবি, স্মার্টওয়াচ, ব্লেন্ডার)..."
+            class="w-full py-2 sm:py-2.5 px-3.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            title="সার্চ মুছুন"
+            class="hidden px-2.5 text-gray-400 hover:text-gray-700 font-bold text-sm cursor-pointer"
+          >
+            ✕
+          </button>
+          <button
+            id="searchSubmitBtn"
+            type="button"
+            class="bg-[#ffe6d6] hover:bg-[#ffd5b8] text-[#f85606] font-bold px-4 py-2 sm:py-2.5 text-sm transition cursor-pointer flex items-center gap-1 shrink-0"
+          >
+            <span>🔍</span>
+            <span class="hidden sm:inline">খুঁজুন</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Switch & Cart Button -->
+      <div class="order-2 lg:order-3 flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <button
+          id="modeSwitchBtn"
+          type="button"
+          class="bg-white text-[#f85606] hover:bg-orange-50 font-bold px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm transition shadow-xs cursor-pointer flex items-center gap-1.5"
+        >
+          <span id="modeSwitchIcon">🔐</span>
+          <span id="modeSwitchLabel">অ্যাডমিন প্যানেল</span>
+        </button>
+
+        <button
+          id="openCartBtn"
+          type="button"
+          class="relative bg-black/20 hover:bg-black/30 text-white border border-white/30 font-bold px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5"
+        >
+          <span>🛒</span>
+          <span class="hidden sm:inline">কার্ট</span>
+          <span id="cartCountBadge" class="bg-yellow-300 text-gray-900 text-xs font-extrabold px-2 py-0.5 rounded-full min-w-[22px] text-center">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Category Filter Bar -->
+    <div id="categoryFilterBar" class="bg-white text-gray-700 border-b border-gray-200">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto custom-scrollbar" id="categoryButtonsContainer"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1">
+
+    <!-- ==================== CUSTOMER STOREFRONT ("কাস্টমার শপ") ==================== -->
+    <section id="storefrontSection" class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-6">
+
+      <!-- Promotional Hero Banner -->
+      <div class="rounded-2xl overflow-hidden daraz-gradient text-white shadow-md">
+        <div class="grid grid-cols-1 lg:grid-cols-12 items-center">
+          <div class="lg:col-span-7 p-6 sm:p-9 space-y-3.5">
+            <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur-xs px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold">
+              <span>🔥 মেগা ফ্ল্যাশ সেল</span>
+              <span>•</span>
+              <span>ডেলিভারি চার্জ ফ্ল্যাট ৳১৫০</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-bold leading-tight">
+              আমার দোকানে স্বাগতম — সেরা দামে সেরা প্রোডাক্ট!
+            </h1>
+            <p class="text-orange-50 text-sm sm:text-base max-w-xl">
+              ইলেকট্রনিক্স, ফ্যাশন, হোম ও কিচেন এবং লাইফস্টাইলের দারুণ সব পণ্য এখন হাতের মুঠোয়। সহজেই কার্টে যোগ করে অর্ডার করুন।
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                id="heroShopNowBtn"
+                type="button"
+                class="bg-white text-[#f85606] hover:bg-orange-50 font-bold px-5 py-2.5 rounded-xl shadow transition cursor-pointer text-sm"
+              >
+                এখনই শপিং করুন ↓
+              </button>
+              <button
+                id="heroOpenAdminBtn"
+                type="button"
+                class="bg-black/20 hover:bg-black/30 text-white border border-white/35 font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer text-sm"
+              >
+                🔐 অ্যাডমিন লগইন ও প্রোডাক্ট
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 p-6 sm:p-8 lg:pl-0">
+            <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 sm:p-5 grid grid-cols-2 gap-3 text-center">
+              <div class="bg-white/10 rounded-xl p-3">
+                <div class="text-2xl mb-1">🚚</div>
+                <div class="font-bold text-sm">ডেলিভারি চার্জ</div>
+                <div class="text-xs text-yellow-200 font-bold mt-0.5">ফ্ল্যাট ৳১৫০</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3">
+                <div class="text-2xl mb-1">💵</div>
+                <div class="font-bold text-sm">ক্যাশ অন ডেলিভারি</div>
+                <div class="text-[11px] text-orange-100 mt-0.5">পণ্য বুঝে পেমেন্ট</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3">
+                <div class="text-2xl mb-1">📱</div>
+                <div class="font-bold text-sm">বিকাশ ও নগদ</div>
+                <div class="text-[11px] text-orange-100 mt-0.5">সহজ মোবাইল পেমেন্ট</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3">
+                <div class="text-2xl mb-1">🔒</div>
+                <div class="font-bold text-sm">নম্বর গোপনীয়তা</div>
+                <div class="text-[11px] text-orange-100 mt-0.5">শুধু অ্যাডমিন দেখেন</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div id="catalogToolbar" class="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="bg-[#f85606] text-white text-xs font-bold px-2.5 py-1 rounded-lg">⚡ ফ্ল্যাশ সেল</span>
+          <div>
+            <h2 id="catalogHeading" class="text-lg sm:text-xl font-bold text-gray-900">সব প্রোডাক্ট</h2>
+            <p id="catalogCountLabel" class="text-xs text-gray-500">০টি প্রোডাক্ট দেখানো হচ্ছে</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-sm">
+          <label for="sortSelect" class="text-gray-600 font-medium shrink-0">সাজান:</label>
+          <select
+            id="sortSelect"
+            class="border border-gray-300 rounded-xl px-3 py-1.5 bg-white text-gray-800 focus:outline-none focus:border-[#f85606] cursor-pointer"
+          >
+            <option value="featured">নির্বাচিত (Featured)</option>
+            <option value="price-asc">দাম: কম থেকে বেশি</option>
+            <option value="price-desc">দাম: বেশি থেকে কম</option>
+            <option value="discount-desc">সবচেয়ে বেশি ছাড়</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Products Grid -->
+      <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
+
+      <!-- Empty Filter State -->
+      <div id="emptyProductsBox" class="hidden bg-white rounded-2xl p-10 text-center border border-gray-200 shadow-2xs space-y-3">
+        <div class="text-5xl">🔍</div>
+        <h3 class="text-lg font-bold text-gray-800">কোনো প্রোডাক্ট পাওয়া যায়নি</h3>
+        <p class="text-sm text-gray-500 max-w-md mx-auto">অন্য কোনো শব্দ দিয়ে সার্চ করুন অথবা ক্যাটাগরি রিসেট করে সব প্রোডাক্ট দেখুন।</p>
+        <button
+          id="resetCatalogFiltersBtn"
+          type="button"
+          class="bg-[#f85606] hover:bg-[#d64700] text-white font-bold px-5 py-2 rounded-xl text-sm transition cursor-pointer"
+        >
+          সব প্রোডাক্ট দেখুন
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN PANEL ("অ্যাডমিন প্যানেল") ==================== -->
+    <section id="adminSection" class="hidden max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-6">
+
+      <!-- Admin Header -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full mb-2">
+            <span>🛡️ অ্যাডমিন সেশন সক্রিয় • কাস্টমার নম্বর গোপন রাখা হয়েছে</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">প্রোডাক্ট, ছবি ও অর্ডার ম্যানেজমেন্ট</h1>
+          <p class="text-sm text-gray-600 mt-1">
+            কাস্টমারের মোবাইল নম্বরগুলো ডিফল্টভাবে সুরক্ষিত অবস্থায় লুকানো থাকে—শুধুমাত্র আপনি প্রয়োজনমতো দেখতে পারবেন।
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="adminReturnShopBtn"
+            type="button"
+            class="bg-[#f85606] hover:bg-[#d64700] text-white font-bold px-4 py-2.5 rounded-xl text-sm transition cursor-pointer flex items-center gap-1.5 shadow-xs"
+          >
+            <span>🛍️ কাস্টমার শপ</span>
+          </button>
+          <button
+            id="openChangePasswordModalBtn"
+            type="button"
+            class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold px-3.5 py-2.5 rounded-xl text-sm transition cursor-pointer"
+          >
+            🔑 পাসওয়ার্ড বদলান
+          </button>
+          <button
+            id="lockAdminSessionBtn"
+            type="button"
+            class="bg-gray-900 hover:bg-gray-800 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition cursor-pointer"
+          >
+            🔒 লক করুন
+          </button>
+          <button
+            id="restoreDefaultProductsBtn"
+            type="button"
+            class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 font-semibold px-3.5 py-2.5 rounded-xl text-sm transition cursor-pointer"
+          >
+            🔄 ডিফল্ট রিসেট
+          </button>
+        </div>
+      </div>
+
+      <!-- Order Alarm Control Card -->
+      <div class="bg-gradient-to-r from-gray-900 to-slate-800 text-white rounded-2xl p-4 sm:p-5 border border-gray-700 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-amber-400 text-gray-900 flex items-center justify-center text-2xl shrink-0">
+              🔔
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                <span>অর্ডার অ্যালার্ম সেটিংস</span>
+                <span id="adminAlarmActiveBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  চালু
+                </span>
+              </h2>
+              <p class="text-xs text-gray-300 mt-0.5">
+                কাস্টমার নতুন অর্ডার করলে Web Audio API এর মাধ্যমে অ্যালার্ম বাজবে এবং ব্যানার/টোস্ট সতর্কবার্তা দেখাবে।
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer border border-white/15">
+              <input id="alarmEnabledCheckbox" type="checkbox" checked class="w-4 h-4 accent-amber-400 cursor-pointer" />
+              <span>অ্যালার্ম সাউন্ড চালু</span>
+            </label>
+
+            <div class="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl text-xs border border-white/15">
+              <span class="text-gray-300">রিপিট:</span>
+              <select id="alarmRepeatSelect" class="bg-gray-900 text-white font-bold rounded-lg px-2 py-1 focus:outline-none cursor-pointer">
+                <option value="1">১ বার</option>
+                <option value="3">৩ বার</option>
+                <option value="loop">চলতেই থাকবে (থামানো পর্যন্ত)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl text-xs border border-white/15">
+              <span class="text-gray-300">টোন:</span>
+              <select id="alarmToneSelect" class="bg-gray-900 text-white font-bold rounded-lg px-2 py-1 focus:outline-none cursor-pointer">
+                <option value="chime">সফট চাইম (Chime)</option>
+                <option value="urgent">জরুরি অ্যালার্ট (Urgent)</option>
+              </select>
+            </div>
+
+            <button
+              id="testAlarmBtn"
+              type="button"
+              class="bg-amber-400 hover:bg-amber-300 text-gray-900 font-bold px-3.5 py-2 rounded-xl text-xs transition cursor-pointer"
+            >
+              🔊 টেস্ট অ্যালার্ম
+            </button>
+
+            <button
+              id="stopAlarmAdminBtn"
+              type="button"
+              class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition cursor-pointer"
+            >
+              ⏹️ অ্যালার্ম বন্ধ করুন
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs">
+          <div class="text-xs text-gray-500 font-medium">মোট প্রোডাক্ট</div>
+          <div id="statTotalProducts" class="text-2xl font-bold text-gray-900 mt-1">০</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs">
+          <div class="text-xs text-gray-500 font-medium">মোট অর্ডার</div>
+          <div id="statTotalOrders" class="text-2xl font-bold text-[#f85606] mt-1">০</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs">
+          <div class="text-xs text-gray-500 font-medium">পেন্ডিং অর্ডার</div>
+          <div id="statPendingOrders" class="text-2xl font-bold text-amber-600 mt-1">০</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs">
+          <div class="text-xs text-gray-500 font-medium">মোট বিক্রয় (বাতিল ছাড়া)</div>
+          <div id="statTotalSales" class="text-2xl font-bold text-emerald-600 mt-1">৳০</div>
+        </div>
+      </div>
+
+      <!-- Admin Sub-Tabs -->
+      <div class="flex flex-wrap gap-2.5 border-b border-gray-200 pb-3">
+        <button
+          id="adminTabProductsBtn"
+          type="button"
+          class="bg-[#f85606] text-white font-bold px-4 py-2 rounded-xl text-sm transition cursor-pointer"
+        >
+          📦 প্রোডাক্ট ম্যানেজমেন্ট (অ্যাড / রিপ্লেস / ডিলিট)
+        </button>
+        <button
+          id="adminTabOrdersBtn"
+          type="button"
+          class="bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 font-bold px-4 py-2 rounded-xl text-sm transition cursor-pointer flex items-center gap-2"
+        >
+          <span>🧾 কাস্টমার অর্ডারসমূহ</span>
+          <span id="adminOrdersBadge" class="bg-[#f85606] text-white text-xs px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+
+      <!-- ADMIN TAB 1: PRODUCT & IMAGE MANAGEMENT -->
+      <div id="adminProductsPanel" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Add New Product Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-2xs space-y-4">
+          <div class="border-b border-gray-100 pb-3">
+            <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-orange-100 text-[#f85606] flex items-center justify-center font-bold">+</span>
+              <span>নতুন প্রোডাক্ট যুক্ত করুন</span>
+            </h2>
+            <p class="text-xs text-gray-500 mt-0.5">ডিভাইস থেকে ছবি আপলোড করুন, ছবির লিংক দিন অথবা প্রিসেট ছবি বেছে নিন।</p>
+          </div>
+
+          <form id="addProductForm" class="space-y-3.5">
+            <div>
+              <label for="newProdTitle" class="block text-xs font-bold text-gray-700 mb-1">প্রোডাক্টের নাম *</label>
+              <input
+                id="newProdTitle"
+                type="text"
+                required
+                placeholder="যেমন: প্রিমিয়াম কটন পাঞ্জাবি / ব্লুটুথ ইয়ারবাড"
+                class="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#f85606]"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="newProdCategory" class="block text-xs font-bold text-gray-700 mb-1">ক্যাটাগরি *</label>
+                <select
+                  id="newProdCategory"
+                  class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#f85606] cursor-pointer"
+                >
+                  <option value="ইলেকট্রনিক্স">ইলেকট্রনিক্স</option>
+                  <option value="ফ্যাশন">ফ্যাশন</option>
+                  <option value="হোম ও কিচেন">হোম ও কিচেন</option>
+                  <option value="লাইফস্টাইল">লাইফস্টাইল</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="newProdStock" class="block text-xs font-bold text-gray-700 mb-1">স্টক পরিমাণ *</label>
+                <input
+                  id="newProdStock"
+                  type="number"
+                  min="0"
+                  value="25"
+                  required
+                  class="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#f85606]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="newProdPrice" class="block text-xs font-bold text-gray-700 mb-1">বর্তমান দাম (৳) *</label>
+                <input
+                  id="newProdPrice"
+                  type="number"
+                  min="1"
+                  required
+                  placeholder="যেমন: ১২৫০"
+                  class="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#f85606]"
+                />
+              </div>
+
+              <div>
+                <label for="newProdOriginalPrice" class="block text-xs font-bold text-gray-700 mb-1">আগের দাম (৳) (ঐচ্ছিক)</label>
+                <input
+                  id="newProdOriginalPrice"
+                  type="number"
+                  min="1"
+                  placeholder="যেমন: ১৬৫০"
+                  class="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#f85606]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="newProdRating" class="block text-xs font-bold text-gray-700 mb-1">রেটিং</label>
+                <input
+                  id="newProdRating"
+                  type="text"
+                  value="৪.৮"
+                  class="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#f85606]"
+                />
+              </div>
+
+              <div>
+                <label for="newProdBadge" class="block text-xs font-bold text-gray-700 mb-1">অফার / স্টিকার ব্যাজ</label>
+                <input
+                  id="newProdBadge"
+                  type="text"
+                  placeholder="যেমন: ফ্ল্যাশ ডিল / নতুন"
+                  class="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#f85606]"
+                />
+              </div>
+            </div>
+
+            <!-- Image Upload + URL + Preset Selector + Live Preview -->
+            <div class="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-gray-700">প্রোডাক্টের ছবি যুক্ত করুন</label>
+                <span class="text-[11px] text-gray-500">ফাইল / URL / প্রিসেট</span>
+              </div>
+
+              <div id="newImagePresetsGrid" class="grid grid-cols-4 gap-2"></div>
+
+              <div>
+                <label for="newProdImageFile" class="block text-[11px] font-semibold text-gray-600 mb-1">
+                  ১. ডিভাইস থেকে ছবি আপলোড করুন:
+                </label>
+                <input
+                  id="newProdImageFile"
+                  type="file"
+                  accept="image/*"
+                  class="block w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-orange-100 file:text-[#f85606] hover:file:bg-orange-200 cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <label for="newProdImageUrl" class="block text-[11px] font-semibold text-gray-600 mb-1">
+                  ২. অথবা ছবির লিংক (URL) পেস্ট করুন:
+                </label>
+                <input
+                  id="newProdImageUrl"
+                  type="text"
+                  placeholder="https://example.com/image.jpg"
+                  class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-[#f85606]"
+                />
+              </div>
+
+              <div class="flex items-center gap-3 pt-1">
+                <img
+                  id="newProdImagePreview"
+                  src=""
+                  alt="প্রিভিউ"
+                  class="w-16 h-16 rounded-xl object-cover border border-gray-300 bg-white shrink-0"
+                />
+                <div class="text-xs text-gray-500">
+                  <div class="font-bold text-gray-700">লাইভ ছবি প্রিভিউ</div>
+                  <div>ছবি না দিলে স্বয়ংক্রিয় প্লেসহোল্ডার দেখানো হবে।</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="newProdDesc" class="block text-xs font-bold text-gray-700 mb-1">সংক্ষিপ্ত বিবরণ</label>
+              <textarea
+                id="newProdDesc"
+                rows="2"
+                placeholder="প্রোডাক্টের বিশেষত্ব লিখুন..."
+                class="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#f85606]"
+              ></textarea>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full daraz-gradient hover:opacity-95 text-white font-bold py-2.5 rounded-xl shadow transition cursor-pointer text-sm"
+            >
+              ✓ শপে প্রোডাক্ট যুক্ত করুন
+            </button>
+          </form>
+        </div>
+
+        <!-- Existing Products List -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-2xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-gray-900">বিদ্যমান প্রোডাক্টসমূহ (<span id="adminProductsCountLabel">0</span>)</h2>
+              <p class="text-xs text-gray-500">পুরাতন প্রোডাক্ট রিপ্লেস বা দাম বদলাতে <strong>"এডিট / রিপ্লেস"</strong> এবং সরাতে <strong>"রিমুভ"</strong> চাপুন।</p>
+            </div>
+            <input
+              id="adminProductSearchInput"
+              type="text"
+              placeholder="প্রোডাক্ট খুঁজুন..."
+              class="border border-gray-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-[#f85606]"
+            />
+          </div>
+
+          <div id="adminProductsList" class="space-y-3 max-h-[780px] overflow-y-auto custom-scrollbar pr-1"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 2: CUSTOMER ORDERS MANAGEMENT -->
+      <div id="adminOrdersPanel" class="hidden bg-white rounded-2xl p-5 sm:p-6 border border-gray-200 shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900">কাস্টমার অর্ডারসমূহ</h2>
+            <p class="text-xs text-gray-500">কাস্টমারের নম্বরগুলো গোপন থাকে—শুধুমাত্র আপনি <strong>"নম্বর দেখুন"</strong> চেপে নম্বর দেখতে পারবেন।</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="toggleAllPhonesBtn"
+              type="button"
+              class="bg-gray-900 hover:bg-gray-800 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer"
+            >
+              👁️ সব নম্বর দেখুন / লুকান
+            </button>
+            <select
+              id="adminOrderStatusFilter"
+              class="border border-gray-300 rounded-xl px-3 py-1.5 text-sm bg-white focus:outline-none focus:border-[#f85606] cursor-pointer"
+            >
+              <option value="ALL">সব স্ট্যাটাস</option>
+              <option value="পেন্ডিং">পেন্ডিং</option>
+              <option value="কনফার্মড">কনফার্মড</option>
+              <option value="ডেলিভার্ড">ডেলিভার্ড</option>
+              <option value="ক্যান্সেলড">ক্যান্সেলড</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="adminOrdersList" class="space-y-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-[#1f242d] text-gray-300 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm">
+      <div>
+        <h3 class="text-white font-bold text-base mb-2">আমার দোকান</h3>
+        <p class="text-xs text-gray-400 leading-relaxed">
+          সহজেই পণ্য অর্ডার করুন এবং পাসওয়ার্ড সুরক্ষিত অ্যাডমিন প্যানেল থেকে প্রোডাক্ট যোগ, রিপ্লেস ও দাম পরিবর্তন করুন।
+        </p>
+      </div>
+      <div>
+        <h4 class="text-white font-semibold mb-2">ডেলিভারি ও পেমেন্ট</h4>
+        <ul class="space-y-1 text-xs text-gray-400">
+          <li>• ফ্ল
